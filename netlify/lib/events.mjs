@@ -71,6 +71,18 @@ function clean(b, old = {}) {
   if (b.paid !== undefined) e.paid = !!b.paid;
   if (b.price !== undefined) e.price = Math.max(0, Math.round(Number(b.price) * 100) / 100 || 0);
   if (b.currency !== undefined) e.currency = CURRENCIES.includes(b.currency) ? b.currency : 'AED';
+  // price options for paid events (e.g. Single entry 50, Family entry 100); visitors pick one when they register
+  if (b.tickets !== undefined) {
+    const t = (Array.isArray(b.tickets) ? b.tickets : []).slice(0, 10).map((x) => ({
+      id: /^[a-z0-9]{6,12}$/.test((x && x.id) || '') ? x.id : crypto.randomBytes(4).toString('hex'),
+      name: String((x && x.name) || '').replace(/\s+/g, ' ').trim().slice(0, 60),
+      price: Math.max(0, Math.round(Number(x && x.price) * 100) / 100 || 0),
+      note: String((x && x.note) || '').replace(/\s+/g, ' ').trim().slice(0, 120),
+    })).filter((x) => x.name || x.price);
+    e.tickets = t.length > 1 || (t.length === 1 && t[0].name) ? t : [];   // one unnamed price = the plain price per person
+    if (t.length === 1 && !t[0].name) e.price = t[0].price;
+    if (e.tickets.length) e.price = Math.min(...e.tickets.map((x) => x.price));   // the "from" price
+  }
   if (b.regMode !== undefined) e.regMode = ['form', 'link', 'none'].includes(b.regMode) ? b.regMode : 'form';
   if (b.regOpen !== undefined) e.regOpen = !!b.regOpen;
   if (b.published !== undefined) e.published = !!b.published;
@@ -94,6 +106,12 @@ function validate(e) {
   if (e.mode === 'online' && e.onlineUrl && !isUrl(e.onlineUrl)) return 'The online link must start with https://';
   if (e.regMode === 'link' && !isUrl(e.regLink)) return 'Please add the registration link (starting with https://).';
   if (e.paid && !(e.price > 0)) return 'Paid event: please add the price.';
+  if (e.paid && (e.tickets || []).length) {
+    const t = e.tickets;
+    if (t.some((x) => !x.name)) return 'Please give every price option a name, e.g. Single entry or Family entry.';
+    if (t.some((x) => !(x.price > 0))) return 'Please add a price for every price option.';
+    if (new Set(t.map((x) => x.name.toLowerCase())).size < t.length) return 'Two price options have the same name.';
+  }
   if (e.live && e.live.url && !isUrl(e.live.url)) return 'The live stream link must start with https://';
   if (e.live && e.live.end && toUTC(e.live.end, e.tz) <= toUTC(e.live.start || e.start, e.tz)) return 'The live stream must end after it starts.';
   const badVid = (e.videos || []).find((v) => !isUrl(v.url));
@@ -101,6 +119,7 @@ function validate(e) {
   return '';
 }
 const ended = (e, now = Date.now()) => (e.end ? toUTC(e.end, e.tz) : toUTC(e.start, e.tz) + 3 * 3600_000) < now;
+const ticketsOf = (e) => (e.tickets || []).map((x) => ({ id: x.id, name: x.name, price: x.price, note: x.note || '' }));
 // seats in use: not rejected/cancelled, and not imported people who are still waiting to be confirmed
 const seatsTaken = (list) => list.filter((r) => r.status !== 'rejected' && r.status !== 'cancelled' && !(r.status === 'pending' && r.source === 'import')).reduce((t, r) => t + (r.seats || 1), 0);
 function regState(e, list) {
@@ -117,7 +136,7 @@ function publicEvent(e, list) {
     slug: e.slug, title: e.title, summary: e.summary || '', details: e.details || '', cover: e.cover ? `/api/img/${e.cover}` : '',
     start: e.start, end: e.end || '', tz: e.tz, tzLabel: (TZS[e.tz] || TZS['Asia/Kolkata']).label, startUTC: toUTC(e.start, e.tz), endUTC: e.end ? toUTC(e.end, e.tz) : null,
     mode: e.mode, locationName: e.mode === 'offline' ? e.locationName || '' : '', mapUrl: e.mode === 'offline' ? e.mapUrl || '' : '',
-    paid: !!e.paid, price: e.price || 0, currency: e.currency || 'AED', regMode: e.regMode, regLink: e.regMode === 'link' ? e.regLink : '',
+    paid: !!e.paid, price: e.price || 0, currency: e.currency || 'AED', tickets: e.paid ? ticketsOf(e) : [], regMode: e.regMode, regLink: e.regMode === 'link' ? e.regLink : '',
     form: formOf(e), share: e.share !== false, state: regState(e, list), seatsLeft: e.capacity ? Math.max(0, e.capacity - taken) : null, maxSeats: e.maxSeats || 1,
     rsvp: e.regMode === 'none' && e.rsvp !== false,
     live: (() => { const li = liveInfo(e); return li ? { ...li, now: liveStatus(li) } : null; })(),
@@ -169,7 +188,7 @@ export function createEvents({ getStore, json }) {
   }
   const checkinInfo = (e, doc, r) => ({
     event: { id: e.id, title: e.title, slug: e.slug, start: e.start, tz: e.tz, tzLabel: (TZS[e.tz] || TZS['Asia/Kolkata']).label, mode: e.mode, locationName: e.locationName || '' },
-    reg: { id: r.id, tk: r.tk, ref: r.ref, name: nameCase(r.name), role: r.role || '', education: r.education || '', seats: r.seats || 1, phone: r.phone, email: r.email, status: r.status, attended: r.attended || '' },
+    reg: { id: r.id, tk: r.tk, ref: r.ref, name: nameCase(r.name), role: r.role || '', education: r.education || '', seats: r.seats || 1, ticket: r.ticket ? r.ticket.name : '', phone: r.phone, email: r.email, status: r.status, attended: r.attended || '' },
     counts: { attended: doc.list.filter((x) => calOk(x) && x.attended).reduce((t, x) => t + (x.seats || 1), 0), total: seatsTaken(doc.list) },
   });
   const getRegs = async (id) => ((await regs().get(id, { type: 'json' })) || { list: [] }).list;
@@ -329,6 +348,9 @@ export function createEvents({ getStore, json }) {
       const education = EDUCATION.includes(body.education) ? body.education : '';
       const role = ROLES.includes(body.role) ? body.role : '';
       const seats = Math.min(e.maxSeats || 1, Math.max(1, parseInt(body.seats, 10) || 1));
+      const tk = ticketsOf(e), ticket = e.paid && tk.length ? tk.find((x) => x.id === body.ticket) : null;
+      if (e.paid && tk.length && !ticket) return json(400, { error: 'Please choose your ticket.' });
+      const unit = ticket ? ticket.price : e.price;
       if (!name) return json(400, { error: 'Please enter your name.' });
       if (!EMAIL_RE.test(email)) return json(400, { error: 'Please enter a valid email address.' });
       if (!/^\+\d{1,4} \d{6,14}$/.test(phone)) return json(400, { error: 'Please enter a valid mobile number.' });
@@ -355,7 +377,7 @@ export function createEvents({ getStore, json }) {
       if (rl.n >= 10) return json(429, { error: 'Too many registrations from here. Please try again in an hour.' });
       rl.n += 1; await meta().setJSON(ipKey, rl);
       const ref = 'AQ-' + crypto.randomBytes(3).toString('hex').toUpperCase();
-      const r = { id: crypto.randomBytes(8).toString('hex'), ref, name, email, phone, whatsapp: std.whatsapp ? whatsapp : '', country: std.country ? country : '', education: std.education ? education : '', role: std.role ? role : '', answers: chk.answers, seats, status: e.paid ? 'pending' : 'confirmed', at: new Date().toISOString() };
+      const r = { id: crypto.randomBytes(8).toString('hex'), ref, name, email, phone, whatsapp: std.whatsapp ? whatsapp : '', country: std.country ? country : '', education: std.education ? education : '', role: std.role ? role : '', answers: chk.answers, ...(ticket ? { ticket: { id: ticket.id, name: ticket.name, price: ticket.price } } : {}), seats, status: e.paid ? 'pending' : 'confirmed', at: new Date().toISOString() };
       await ensureTk(e, r);
       doc.list.push(r); await store.setJSON(e.id, doc);
       for (const id of uploadsUsed) { const u = await uploads().get(id, { type: 'json' }); if (u) { u.used = r.id; await uploads().setJSON(id, u); } }
@@ -363,7 +385,7 @@ export function createEvents({ getStore, json }) {
       const origin = new URL(req.url).origin;
       const cal = calOk(r) ? await calGuests(e, doc, [r], 'invite', origin) : null;
       // free online events: the joining link is shown right away; paid ones get it after approval
-      return json(201, { ref, status: r.status, seats, total: e.paid ? e.price * seats : 0, currency: e.currency || 'AED', onlineUrl: !e.paid && e.mode === 'online' ? e.onlineUrl || '' : '', whatsapp: s.whatsapp, calendar: !!(cal && cal.ok), badge: calOk(r) ? `/badge/${r.tk}` : '' });
+      return json(201, { ref, status: r.status, seats, ticket: ticket ? ticket.name : '', unit: e.paid ? unit : 0, total: e.paid ? unit * seats : 0, currency: e.currency || 'AED', onlineUrl: !e.paid && e.mode === 'online' ? e.onlineUrl || '' : '', whatsapp: s.whatsapp, calendar: !!(cal && cal.ok), badge: calOk(r) ? `/badge/${r.tk}` : '' });
     }
 
     /* ---------- admin ---------- */

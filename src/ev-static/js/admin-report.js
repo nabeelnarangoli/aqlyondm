@@ -31,6 +31,7 @@ function rpFields(e,regs){
   else if(f.type==='date')out.push({id:f.id,label:f.label,kind:'month',get});
   else if(f.type==='paragraph'||f.type==='file'||f.type==='time')out.push({id:f.id,label:f.label,kind:'answered',get});
  }
+ if(regs.some(r=>r.ticket))out.push({id:'_ticket',label:'Ticket',kind:'cat',order:[...new Set(regs.filter(r=>r.ticket).map(r=>r.ticket.name))],get:r=>r.ticket?r.ticket.name:''});
  out.push({id:'_seats',label:'People per booking',kind:'ord',order:[...new Set(regs.map(r=>String(r.seats||1)))].sort((a,b)=>a-b),get:r=>String(r.seats||1)});
  out.push({id:'_status',label:'Registration status',kind:'cat',get:r=>r.status==='pending'&&r.source==='import'?'Imported, not confirmed':(REG_ST[r.status]||[r.status])[0]});
  out.push({id:'_in',label:'Checked in',kind:'cat',order:['Checked in','Not checked in'],get:r=>['confirmed','approved'].includes(r.status)?(r.attended?'Checked in':'Not checked in'):''});

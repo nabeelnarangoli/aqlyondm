@@ -87,7 +87,7 @@ function ckShow(d,fromScan,justNow){
   :r.attended?`<div class="ckhead in"><span>✓</span><b>Checked in</b></div>`:`<div class="ckhead ok"><span>✓</span><b>Valid badge</b></div>`;
  ckSheet(`${head}${other?`<p class="ckother">⚠ This badge is for another event: <b>${esc(e.title)}</b></p>`:''}
   <h2 class="ckname">${esc(r.name)}</h2>
-  <p class="ckchips">${r.role?`<span class="chipx">${esc(r.role)}</span>`:''}${r.seats>1?`<span class="chipx adm">Admits ${r.seats}</span>`:''}<span class="chipx">${esc(r.ref)}</span></p>
+  <p class="ckchips">${r.role?`<span class="chipx">${esc(r.role)}</span>`:''}${r.ticket?`<span class="chipx adm">${esc(r.ticket.name||r.ticket)}</span>`:''}${r.seats>1?`<span class="chipx adm">Admits ${r.seats}</span>`:''}<span class="chipx">${esc(r.ref)}</span></p>
   <p class="small">${esc(e.title)} · ${r.phone.includes('•')?esc(r.phone):`<a href="tel:${esc(r.phone)}">${esc(r.phone)}</a>`}${r.education?' · '+esc(r.education):''}</p>
   <div class="ckacts">${ok&&!r.attended?`<button type="button" class="btn big ckmark">✓ Mark as attended${r.seats>1?` (${r.seats} people)`:''}</button>`:''}
   ${ok&&r.attended?`<button type="button" class="btn ghost ckundo">Undo check-in</button>`:''}

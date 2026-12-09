@@ -9,7 +9,10 @@ const fmtDay=e=>local(e.start).toLocaleDateString('en-GB',{weekday:'long',day:'n
 const fmtTime=s=>local(s).toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit',hour12:true}).replace(' ','\u202F');
 const timeLine=e=>`${fmtTime(e.start)}${e.end?' – '+fmtTime(e.end):''} ${e.tzLabel}`;
 const yourTime=e=>{try{const d=new Date(e.startUTC);const mine=d.toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true});const theirs=local(e.start).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true});return mine!==theirs?mine:''}catch(x){return ''}};
-const price=e=>e.paid?`${e.currency} ${Number(e.price).toLocaleString('en-GB')}`:'Free';
+const money=(e,n)=>`${e.currency} ${Number(n).toLocaleString('en-GB')}`;
+const TK=e=>(e.paid&&e.tickets)||[];
+// paid events can have price options (e.g. Single entry, Family entry): show the lowest as "From …"
+const price=e=>!e.paid?'Free':TK(e).length>1?`From ${money(e,Math.min(...TK(e).map(t=>t.price)))}`:money(e,TK(e).length?TK(e)[0].price:e.price);
 const liveNow=e=>{const l=e.live;if(!l)return '';const n=Date.now();return l.status==='live'?'live':l.status==='ended'?'ended':n<l.startUTC?'scheduled':n<l.endUTC?'live':'ended'};
 const hostName=u=>{const h=(()=>{try{return new URL(u).hostname.replace(/^www\.|^m\./,'')}catch(x){return ''}})();return /youtu/.test(h)?'YouTube':/facebook|fb\.watch/.test(h)?'Facebook':/instagram/.test(h)?'Instagram':/linkedin/.test(h)?'LinkedIn':/zoom/.test(h)?'Zoom':/vimeo/.test(h)?'Vimeo':h};
 const liveTag=e=>{const s=liveNow(e);return s==='live'?'<span class="evlive on">● Live now</span>':s==='scheduled'?'<span class="evlive sched">📡 Live scheduled</span>':''};
@@ -68,7 +71,7 @@ root.innerHTML=`<article class="evdetail">
  <aside class="evside"><div class="evbox">
   <p class="row">${ICON.cal}<span><b>${esc(fmtDay(E))}</b>${esc(timeLine(E))}${yt?`<small>Your time: ${esc(yt)}</small>`:''}</span></p>
   <p class="row">${E.mode==='online'?ICON.web:ICON.pin}<span>${E.mode==='online'?'<b>Online</b>The joining link is shared after you register.':`<b>${esc(E.locationName)}</b>${E.mapUrl?`<a href="${esc(E.mapUrl)}" target="_blank" rel="noopener">Open in Google Maps ↗</a>`:''}`}</span></p>
-  <p class="row">${ICON.tag}<span><b>${esc(price(E))}</b>${E.paid?'per person · pay after you register':'No payment needed'}</span></p>
+  <p class="row">${ICON.tag}<span>${TK(E).length?TK(E).map(t=>`<b class="tkline">${esc(t.name)} · ${esc(money(E,t.price))}</b>${t.note?`<small class="tknote">${esc(t.note)}</small>`:''}`).join('')+'<small>Pay after you register</small>':`<b>${esc(price(E))}</b>${E.paid?'per person · pay after you register':'No payment needed'}`}</span></p>
   <div class="evcta">${regBtn()}</div>
   <div class="evmini"><a class="lnk" href="${gcal()}" target="_blank" rel="noopener">Add to Google Calendar</a><button type="button" class="lnk" id="icsb">Download calendar file</button></div>
  </div>
@@ -193,9 +196,11 @@ rb.onclick=()=>{
   ${STD.education?`<label>Education level<select name="education" required data-search><option value="">Choose…</option>${['SSLC','Plus Two','Bachelors','Masters','PhD','Other'].map(x=>`<option>${x}</option>`).join('')}</select></label>`:''}
   ${STD.role?`<label>I am a<select name="role" required><option value="">Choose…</option><option>Student</option><option>Parent</option></select></label>`:''}
   ${FIELDS.map(x=>FF.render(x)).join('')}
-  ${E.maxSeats>1?`<label>Number of people<select name="seats">${Array.from({length:Math.min(E.maxSeats,E.seatsLeft??E.maxSeats)},(_,i)=>`<option>${i+1}</option>`).join('')}</select></label>`:''}
+  ${TK(E).length?`<fieldset class="tkpick"><legend>Choose your ticket</legend>${TK(E).map((t,i)=>`<label class="tkopt"><input type="radio" name="ticket" value="${esc(t.id)}" required ${TK(E).length===1?'checked':''}><span><b>${esc(t.name)}</b>${t.note?`<small>${esc(t.note)}</small>`:''}</span><em>${esc(money(E,t.price))}</em></label>`).join('')}</fieldset>`:''}
+  ${E.maxSeats>1?`<label>${TK(E).length?'Number of tickets':'Number of people'}<select name="seats">${Array.from({length:Math.min(E.maxSeats,E.seatsLeft??E.maxSeats)},(_,i)=>`<option>${i+1}</option>`).join('')}</select></label>`:''}
   <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
-  ${E.paid?`<p class="small paidnote">After you register, you'll send your details to us on WhatsApp to pay <b>${esc(price(E))}</b> per person. Your seat is confirmed once payment is approved.</p>`:''}
+  ${E.paid&&TK(E).length?`<p class="tktotal" aria-live="polite"></p>`:''}
+  ${E.paid?`<p class="small paidnote">After you register, you'll send your details to us on WhatsApp to pay ${TK(E).length?'for your ticket':`<b>${esc(price(E))}</b> per person`}. Your seat is confirmed once payment is approved.</p>`:''}
   <p class="err" role="alert"></p>
   <button class="btn solid lg" type="submit">${E.paid?'Register and continue to payment':'Register'}</button>
  </form></div>`;
@@ -203,6 +208,7 @@ rb.onclick=()=>{
  const close=()=>{m.remove();document.body.style.overflow=''};
  $('.x',m).onclick=close;m.addEventListener('click',e=>{if(e.target===m)close()});document.addEventListener('keydown',function k(e){if(e.key==='Escape'){close();document.removeEventListener('keydown',k)}});
  const f=$('form',m);let ccT=false;FF.enhance(f);
+ if(TK(E).length){const tot=()=>{const c=f.querySelector('input[name=ticket]:checked'),t=c&&TK(E).find(x=>x.id===c.value),n=f.seats?+f.seats.value:1,o=$('.tktotal',f);if(o)o.innerHTML=t?`Total: <b>${esc(money(E,t.price*n))}</b>${n>1?` <small>(${n} × ${esc(money(E,t.price))})</small>`:''}`:'Choose a ticket to see the total.'};f.addEventListener('change',tot);tot()}
  const syncWa=()=>{if(!f.same)return;const same=f.same.checked;f.wcc.disabled=f.wmob.disabled=same;if(same){f.wcc.value=f.cc.value;f.wmob.value=f.mob.value}else if(!f.wmob.value)f.wmob.focus()};
  if(f.country)f.country.onchange=()=>{if(!ccT){f.cc.value=f.country.value;syncWa()}};f.cc.onchange=()=>{ccT=true;syncWa()};f.mob.oninput=syncWa;if(f.same)f.same.onchange=syncWa;f.name.focus();
  $$('.othtxt',f).forEach(t=>t.addEventListener('input',()=>{const o=t.closest('.opt').querySelector('input[value=__other]');if(t.value&&o)o.checked=true}));
@@ -227,12 +233,12 @@ rb.onclick=()=>{
     const r=await fetch(`/api/events/${E.slug}/upload`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:file.name,type,data})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Upload failed');answers[q.id]=d.id}
    catch(x){err.textContent=`"${q.label}": ${x.message}`;b.disabled=false;b.textContent=E.paid?'Register and continue to payment':'Register';return}}
   b.textContent='Registering…';
-  const body={name:f.name.value.trim(),email,country:f.country?f.country.value:'',phone:'+'+dial+' '+mob,whatsapp:STD.whatsapp?'+'+wdial+' '+wmob:'',education:f.education?f.education.value:'',role:f.role?f.role.value:'',answers,seats:f.seats?f.seats.value:1,website:f.website.value};
+  const body={name:f.name.value.trim(),email,country:f.country?f.country.value:'',phone:'+'+dial+' '+mob,whatsapp:STD.whatsapp?'+'+wdial+' '+wmob:'',education:f.education?f.education.value:'',role:f.role?f.role.value:'',answers,seats:f.seats?f.seats.value:1,ticket:f.ticket?(f.querySelector('input[name=ticket]:checked')||{}).value||'':'',website:f.website.value};
   let d;try{const r=await fetch(`/api/events/${E.slug}/register`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});d=await r.json();if(!r.ok)throw new Error(d.error||'Something went wrong. Please try again.')}
   catch(x){err.textContent=x.message;b.disabled=false;b.textContent=E.paid?'Register and continue to payment':'Register';return}
   const dlg=$('.evdlg',m);
   if(d.status==='pending'){
-   const msg=`Hello Aqlyon, I registered for "${E.title}" (${fmtDay(E)}, ${timeLine(E)}).\nRef: ${d.ref}\nName: ${body.name}\nMobile: ${body.phone}${body.whatsapp?`\nWhatsApp: ${body.whatsapp}`:''}${body.education||body.role?`\n${[body.education,body.role].filter(Boolean).join(' · ')}`:''}\nEmail: ${body.email}\nPeople: ${d.seats}\nAmount: ${d.currency} ${d.total}\nPlease send me the payment details.`;
+   const msg=`Hello Aqlyon, I registered for "${E.title}" (${fmtDay(E)}, ${timeLine(E)}).\nRef: ${d.ref}\nName: ${body.name}\nMobile: ${body.phone}${body.whatsapp?`\nWhatsApp: ${body.whatsapp}`:''}${body.education||body.role?`\n${[body.education,body.role].filter(Boolean).join(' · ')}`:''}\nEmail: ${body.email}${d.ticket?`\nTicket: ${d.ticket} (${d.currency} ${d.unit})`:''}\n${d.ticket?'Tickets':'People'}: ${d.seats}\nAmount: ${d.currency} ${d.total}\nPlease send me the payment details.`;
    const wa=`https://api.whatsapp.com/send?phone=${String(d.whatsapp).replace(/[^\d]/g,'')}&text=${encodeURIComponent(msg)}`;
    dlg.innerHTML=`<button type="button" class="x" aria-label="Close">×</button><div class="done"><span class="ok">1/2</span><h2>One more step: payment</h2><p>Your place is reserved. Send your details to us on WhatsApp and we'll share how to pay <b>${esc(d.currency+' '+d.total)}</b>. Your seat is confirmed once payment is approved.</p><p class="ref">Your reference: <b>${esc(d.ref)}</b></p><a class="btn solid lg wa" href="${wa}" target="_blank" rel="noopener">Send on WhatsApp</a><p class="small">WhatsApp didn't open? Message <b>${esc(d.whatsapp)}</b> with your reference.</p></div>`;
    window.open(wa,'_blank','noopener');

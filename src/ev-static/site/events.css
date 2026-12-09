@@ -225,3 +225,19 @@
 .rsvpnote{margin:12px 0 0;color:var(--slate);font-size:15px}
 .rsvpnote .lnk{font:inherit;font-weight:700;color:var(--green-d);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
 .rsvpnote .going b{color:var(--ink)}
+/* price options */
+.evbox .row .tkline{font-size:16px}
+.evbox .row .tkline+.tknote{margin-top:-2px}
+.evbox .row small{color:var(--slate);font-size:13.5px}
+.evbox .row .tknote{margin-bottom:6px}
+.tkpick{border:0;margin:0;padding:0;display:grid;gap:8px}
+.tkpick legend{font-weight:700;margin-bottom:8px;padding:0}
+.rgf .tkopt,.tkopt{display:grid;flex-direction:row;text-align:left;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;border:2px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;font-weight:400;background:#fff;transition:border-color .15s,background .15s}
+.tkopt:hover{border-color:var(--ink)}
+.tkopt:has(input:checked){border-color:var(--green);background:#F1FBF6}
+.rgf .tkopt input,.tkopt input{width:20px;height:20px;margin:0;padding:0;accent-color:var(--green);justify-self:start}
+.tkopt span{display:flex;flex-direction:column;line-height:1.35}
+.tkopt small{color:var(--slate);font-size:13.5px}
+.tkopt em{font-style:normal;font-weight:800;white-space:nowrap}
+.tktotal{margin:2px 0 0;font-size:16px}
+.tktotal small{color:var(--slate)}
