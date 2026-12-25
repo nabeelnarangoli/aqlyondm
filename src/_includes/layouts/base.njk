@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+{% if analytics.enabled and analytics.googleTag %}<script async src="https://www.googletagmanager.com/gtm.js?id={{ analytics.googleTag }}"></script>
+<script>window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments);}gtag('js', new Date());</script>{% endif %}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 {% if seo_title %}{% set pageTitle = seo_title %}{% elif page.url == "/" %}{% set pageTitle = site.seo_home_title or (site.title + " | " + site.description) %}{% elif title %}{% set pageTitle = title + " | " + site.title %}{% else %}{% set pageTitle = site.title %}{% endif %}
 {% set pageDesc = meta_description or description or excerpt or (site.seo_home_description if page.url == "/" else "") or site.description %}
