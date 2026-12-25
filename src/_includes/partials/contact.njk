@@ -11,7 +11,9 @@
             {% if o.logo %}<img class="office-logo" src="{{ o.logo }}" alt="{{ o.company }} logo" loading="lazy">{% endif %}
             <b>{{ o.company }}</b>
             {% if o.address %}<address>{{ o.address }}</address>{% endif %}
-            <a href="https://wa.me/{{ o.phone | waDigits }}">{{ o.phone }}</a>
+            {% set wa = locations[o.label].whatsapp if locations[o.label] else "" %}
+            {% if wa %}<a href="tel:+{{ o.phone | waDigits }}">Call {{ o.phone }}</a>
+            <a href="https://wa.me/{{ wa | waDigits }}">WhatsApp {{ wa }}</a>{% else %}<a href="https://wa.me/{{ o.phone | waDigits }}">{{ o.phone }}</a>{% endif %}
           </div>
           {% endfor %}
           <div class="office email"><p>Email</p><a href="mailto:{{ site.email }}">{{ site.email }}</a></div>

@@ -21,7 +21,9 @@ layout: layouts/base.njk
     {% if office %}
     <h2>Contact {{ office.company }}</h2>
     <p><b>{{ office.company }}</b><br>{{ office.address }}<br>
-    Phone and WhatsApp: <a href="https://wa.me/{{ office.phone | waDigits }}">{{ office.phone }}</a><br>
+    {% set wa = locations[office_label].whatsapp if locations[office_label] else "" %}
+    {% if wa %}Phone: <a href="tel:+{{ office.phone | waDigits }}">{{ office.phone }}</a><br>
+    WhatsApp: <a href="https://wa.me/{{ wa | waDigits }}">{{ wa }}</a><br>{% else %}Phone and WhatsApp: <a href="https://wa.me/{{ office.phone | waDigits }}">{{ office.phone }}</a><br>{% endif %}
     Email: <a href="mailto:{{ site.email }}">{{ site.email }}</a><br>
     Hours: {{ hours }}</p>
     {% endif %}
