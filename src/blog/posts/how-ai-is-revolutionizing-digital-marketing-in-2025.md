@@ -4,7 +4,7 @@ date: 2025-04-23
 draft: false
 category: "Marketing"
 excerpt: "AI is changing how brands understand audiences, create content and run campaigns. Here's what it means for your business, and how to start."
-cover: "https://aqlyondm.com/wp-content/uploads/2025/04/AI2.jpg"
+cover: "/uploads/blog/how-ai-is-revolutionizing-digital-marketing-in-2025-cover.webp"
 cover_alt: "AI in digital marketing: data, content and campaigns"
 focus_keyword: "AI in digital marketing"
 seo_title: "AI in Digital Marketing: How It's Changing Brands in 2025"

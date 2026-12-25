@@ -14,16 +14,7 @@
 } %}
 <script type="application/ld+json">{{ org | dump | safe }}</script>
 {% for o in site.offices %}
-<script type="application/ld+json">{{ {
-  "@context": "https://schema.org",
-  "@type": "LocalBusiness",
-  "name": o.company,
-  "parentOrganization": { "@id": site.url + "/#organization" },
-  "url": site.url,
-  "image": "/img/og-default.png" | absoluteUrl(site.url),
-  "telephone": o.phone,
-  "address": { "@type": "PostalAddress", "streetAddress": o.address, "addressRegion": o.label }
-} | dump | safe }}</script>
+<script type="application/ld+json">{{ o | officeSchema(site, locations) | dump | safe }}</script>
 {% endfor %}
 {% if layout == "layouts/post.njk" %}
 <script type="application/ld+json">{{ {

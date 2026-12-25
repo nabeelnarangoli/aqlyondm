@@ -43,6 +43,32 @@ export default function (eleventyConfig) {
   eleventyConfig.addFilter("pad2", (n) => String(n).padStart(2, "0"));
   eleventyConfig.addFilter("initial", (s) => String(s || "?").trim().charAt(0).toUpperCase());
   eleventyConfig.addFilter("letters", (s) => String(s || "").split(""));
+  // LocalBusiness structured data for one office: site.json gives name, phone and address text;
+  // src/_data/locations.json adds the full postal address, areas served, hours and map link.
+  eleventyConfig.addFilter("officeByLabel", (offices, label) => (offices || []).find((o) => o.label === label));
+  eleventyConfig.addFilter("officeSchema", (o, site, locations) => {
+    const extra = (locations && locations[o.label]) || {};
+    const x = extra.schema || {};
+    const abs = (p) => { try { return new URL(p, site.url).toString(); } catch { return p; } };
+    const data = {
+      "@context": "https://schema.org",
+      "@type": "ProfessionalService",
+      "@id": abs((extra.page || "/") + "#business"),
+      "name": o.company,
+      "parentOrganization": { "@id": site.url + "/#organization" },
+      "url": abs(extra.page || "/"),
+      "image": abs("/img/og-default.png"),
+      "logo": abs("/assets/img/aqlyon-logo.png"),
+      "telephone": o.phone,
+      "email": site.email,
+      "address": x.address || { "@type": "PostalAddress", "streetAddress": o.address },
+    };
+    if (x.geo) data.geo = { "@type": "GeoCoordinates", ...x.geo };
+    if (x.areaServed) data.areaServed = x.areaServed.map((name) => ({ "@type": "City", name }));
+    if (x.openingHours) data.openingHours = x.openingHours;
+    if (x.hasMap) data.hasMap = x.hasMap;
+    return data;
+  });
   eleventyConfig.addFilter("absoluteUrl", (path, base) => {
     try { return new URL(path, base).toString(); } catch { return path; }
   });

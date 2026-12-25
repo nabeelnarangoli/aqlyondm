@@ -1,0 +1,51 @@
+{
+  "UAE": {
+    "page": "/digital-marketing-company-dubai/",
+    "schema": {
+      "areaServed": [
+        "Dubai",
+        "Ajman",
+        "Sharjah",
+        "Abu Dhabi",
+        "Al Ain",
+        "Ras Al Khaimah",
+        "Fujairah",
+        "Umm Al Quwain"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Dubai",
+        "addressRegion": "Dubai",
+        "addressCountry": "AE"
+      },
+      "openingHours": [
+        "Mo-Fr 09:00-17:00"
+      ]
+    }
+  },
+  "Kerala": {
+    "page": "/digital-marketing-company-koyilandy/",
+    "schema": {
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "First Floor, Muhyiddin Building, Behind Municipal Shopping Complex, Old Bus Stand Approach Road",
+        "addressLocality": "Koyilandy",
+        "addressRegion": "Kerala",
+        "postalCode": "673305",
+        "addressCountry": "IN"
+      },
+      "areaServed": [
+        "Koyilandy",
+        "Payyoli",
+        "Vadakara",
+        "Perambra",
+        "Balussery",
+        "Atholi",
+        "Kozhikode"
+      ],
+      "openingHours": [
+        "Mo-Sa 10:00-17:00"
+      ]
+    }
+  }
+}
