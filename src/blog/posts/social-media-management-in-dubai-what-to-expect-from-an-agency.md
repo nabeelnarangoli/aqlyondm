@@ -1,6 +1,6 @@
 ---
 title: "Social Media Management in Dubai: What to Expect from an Agency"
-date: 2026-12-28
+date: 2026-12-26
 draft: false
 category: "Social media"
 excerpt: "What social media management in Dubai should include, from content plans and reels to replies and reports, and the questions to ask before you choose an agency."

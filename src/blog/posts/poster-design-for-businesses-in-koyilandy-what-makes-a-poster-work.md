@@ -1,6 +1,6 @@
 ---
 title: "Poster Design for Businesses in Koyilandy: What Makes a Poster Work"
-date: 2026-12-28
+date: 2026-12-26
 draft: false
 category: "Design"
 excerpt: "A practical guide to poster design for shops, clinics, events and offers in Koyilandy and Kozhikode: one message, clear details, Malayalam or English, phone and print sizes."
